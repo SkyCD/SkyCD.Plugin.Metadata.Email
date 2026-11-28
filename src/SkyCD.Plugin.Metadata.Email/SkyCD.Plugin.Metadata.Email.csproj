@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>disable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <Company>SkyCD</Company>
+        <Authors>SkyCD</Authors>
+        <AssemblyTitle>Email Metadata</AssemblyTitle>
+        <Description>Captures message metadata from EML and MSG files and mailbox metadata from PST stores.</Description>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]"/>
+        <PackageReference Include="OfficeIMO.Email" Version="3.6.2"/>
+        <AssemblyMetadata Include="AuthorUrl" Value="https://sourceforge.net/projects/skycd/"/>
+    </ItemGroup>
+    <PropertyGroup>
+        <Version>0.1.0</Version>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <PackageProjectUrl>https://github.com/SkyCD/SkyCD.Plugin.Metadata.Email</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/SkyCD/SkyCD.Plugin.Metadata.Email</RepositoryUrl>
+    </PropertyGroup>
+    <ItemGroup>
+        <None Include="../../README.md;../../LICENSE;../../NOTICE-SkyCD-BSD-2-Clause.txt" Pack="true" PackagePath="/" />
+    </ItemGroup>
+</Project>
