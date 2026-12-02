@@ -53,7 +53,10 @@ internal static class EmailMetadataReader
         AddText(values, AttachmentNames, string.Join(", ", message.Attachments.Select(a => a.FileName ?? string.Empty)
             .Where(name => !string.IsNullOrWhiteSpace(name)).Take(16)
             .Select(name => name[..Math.Min(name.Length, 128)])));
-        AddTimestamp(values, SentAt, message.Date);
+        // OfficeIMO falls back to the MSG creation time when projecting Date.
+        AddTimestamp(values, SentAt, expected == EmailFileFormat.OutlookMsg
+            ? message.Mapi.GetNullableValue(MapiKnownProperties.PidTag.ClientSubmitTime)
+            : message.Date);
         AddTimestamp(values, ReceivedAt, message.ReceivedDate);
 
         if ((message.Body.Text ?? message.Body.Html ?? message.Body.Rtf) is { } body)
