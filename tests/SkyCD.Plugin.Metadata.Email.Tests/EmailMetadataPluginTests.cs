@@ -61,6 +61,31 @@ public sealed class EmailMetadataPluginTests
     }
 
     [Fact]
+    public async Task MsgSentAtRequiresClientSubmissionTime()
+    {
+        var creation = new DateTimeOffset(2026, 11, 20, 8, 30, 0, TimeSpan.Zero);
+        var delivery = creation.AddDays(1);
+        var submission = creation.AddHours(1);
+        var document = CreateMessage("Outlook fixture");
+        document.MapiWritePatch.Set(MapiKnownProperties.PidTag.CreationTime, creation);
+
+        var creationOnly = await CaptureAsync(".msg", document.ToBytes(EmailFileFormat.OutlookMsg));
+        Assert.Equal("Outlook fixture", creationOnly("Subject")?.Text);
+        Assert.Null(creationOnly("SentAt"));
+
+        document.ReceivedDate = delivery;
+
+        var withoutSubmission = await CaptureAsync(".msg", document.ToBytes(EmailFileFormat.OutlookMsg));
+        Assert.Null(withoutSubmission("SentAt"));
+        Assert.Equal(delivery, withoutSubmission("ReceivedAt")?.Timestamp);
+
+        document.Date = submission;
+        var withSubmission = await CaptureAsync(".msg", document.ToBytes(EmailFileFormat.OutlookMsg));
+        Assert.Equal(submission, withSubmission("SentAt")?.Timestamp);
+        Assert.Equal(delivery, withSubmission("ReceivedAt")?.Timestamp);
+    }
+
+    [Fact]
     public async Task CapturesPstMailboxFacts()
     {
         using var workspace = new TestWorkspace();
