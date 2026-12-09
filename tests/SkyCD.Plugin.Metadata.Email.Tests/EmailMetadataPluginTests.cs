@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.IO;
 using System.Linq;
@@ -30,19 +31,19 @@ public sealed class EmailMetadataPluginTests
             "Date: Tue, 10 Mar 2026 12:00:00 +0000\r\nIn-Reply-To: <parent@example.test>\r\n" +
             $"Content-Type: text/{(html ? "html" : "plain")}; charset=utf-8\r\n\r\n{body}");
         var values = await CaptureAsync(".eml", bytes);
-        Assert.Equal("EML", values("MessageFormat")?.Text);
-        Assert.Equal("Example", values("Subject")?.Text);
-        Assert.Equal("sender@example.test", values("From")?.Text);
-        Assert.Equal(1, values("ToCount")?.Integer);
-        Assert.Equal(1, values("CcCount")?.Integer);
-        Assert.Equal(0, values("BccCount")?.Integer);
-        Assert.Equal(new DateTimeOffset(2026, 3, 10, 12, 0, 0, TimeSpan.Zero), values("SentAt")?.Timestamp);
-        Assert.Contains("parent@example.test", values("InReplyTo")?.Text);
-        Assert.Equal(html, values("HasHtmlBody")?.Boolean);
-        Assert.Equal(body.Length, values("BodyLength")?.Integer);
-        Assert.Null(values("AttachmentNames"));
-        Assert.Null(values("ReceivedAt"));
-        Assert.Null(values("StoreKind"));
+        Assert.Equal("EML", (values.GetValueOrDefault("MessageFormat") as string));
+        Assert.Equal("Example", (values.GetValueOrDefault("Subject") as string));
+        Assert.Equal("sender@example.test", (values.GetValueOrDefault("From") as string));
+        Assert.Equal(1, (values.GetValueOrDefault("ToCount") as int?));
+        Assert.Equal(1, (values.GetValueOrDefault("CcCount") as int?));
+        Assert.Equal(0, (values.GetValueOrDefault("BccCount") as int?));
+        Assert.Equal(new DateTimeOffset(2026, 3, 10, 12, 0, 0, TimeSpan.Zero), (values.GetValueOrDefault("SentAt") as DateTimeOffset?));
+        Assert.Contains("parent@example.test", (values.GetValueOrDefault("InReplyTo") as string));
+        Assert.Equal(html, (values.GetValueOrDefault("HasHtmlBody") as bool?));
+        Assert.Equal(body.Length, (values.GetValueOrDefault("BodyLength") as int?));
+        Assert.Null(values.GetValueOrDefault("AttachmentNames"));
+        Assert.Null(values.GetValueOrDefault("ReceivedAt"));
+        Assert.Null(values.GetValueOrDefault("StoreKind"));
         Assert.False(remote.Pending());
     }
 
@@ -54,10 +55,10 @@ public sealed class EmailMetadataPluginTests
         document.Attachments.Add(new EmailAttachment { FileName = "linked.txt", LinkedPath = @"Z:\unavailable\private.txt" });
         var values = await CaptureAsync(".msg", document.ToBytes(EmailFileFormat.OutlookMsg));
 
-        Assert.Equal("MSG", values("MessageFormat")?.Text);
-        Assert.Equal("Outlook message", values("Subject")?.Text);
-        Assert.Equal(2, values("AttachmentCount")?.Integer);
-        Assert.Equal("invoice.txt, linked.txt", values("AttachmentNames")?.Text);
+        Assert.Equal("MSG", (values.GetValueOrDefault("MessageFormat") as string));
+        Assert.Equal("Outlook message", (values.GetValueOrDefault("Subject") as string));
+        Assert.Equal(2, (values.GetValueOrDefault("AttachmentCount") as int?));
+        Assert.Equal("invoice.txt, linked.txt", (values.GetValueOrDefault("AttachmentNames") as string));
     }
 
     [Fact]
@@ -70,19 +71,19 @@ public sealed class EmailMetadataPluginTests
         document.MapiWritePatch.Set(MapiKnownProperties.PidTag.CreationTime, creation);
 
         var creationOnly = await CaptureAsync(".msg", document.ToBytes(EmailFileFormat.OutlookMsg));
-        Assert.Equal("Outlook fixture", creationOnly("Subject")?.Text);
-        Assert.Null(creationOnly("SentAt"));
+        Assert.Equal("Outlook fixture", (creationOnly.GetValueOrDefault("Subject") as string));
+        Assert.Null(creationOnly.GetValueOrDefault("SentAt"));
 
         document.ReceivedDate = delivery;
 
         var withoutSubmission = await CaptureAsync(".msg", document.ToBytes(EmailFileFormat.OutlookMsg));
-        Assert.Null(withoutSubmission("SentAt"));
-        Assert.Equal(delivery, withoutSubmission("ReceivedAt")?.Timestamp);
+        Assert.Null(withoutSubmission.GetValueOrDefault("SentAt"));
+        Assert.Equal(delivery, (withoutSubmission.GetValueOrDefault("ReceivedAt") as DateTimeOffset?));
 
         document.Date = submission;
         var withSubmission = await CaptureAsync(".msg", document.ToBytes(EmailFileFormat.OutlookMsg));
-        Assert.Equal(submission, withSubmission("SentAt")?.Timestamp);
-        Assert.Equal(delivery, withSubmission("ReceivedAt")?.Timestamp);
+        Assert.Equal(submission, (withSubmission.GetValueOrDefault("SentAt") as DateTimeOffset?));
+        Assert.Equal(delivery, (withSubmission.GetValueOrDefault("ReceivedAt") as DateTimeOffset?));
     }
 
     [Fact]
@@ -106,14 +107,14 @@ public sealed class EmailMetadataPluginTests
         }
 
         var values = await CaptureAsync(".pst", await File.ReadAllBytesAsync(path));
-        Assert.Equal("PST", values("StoreKind")?.Text);
-        Assert.True(values("FolderCount")?.Integer >= 2);
-        Assert.Equal(2, values("MessageCount")?.Integer);
-        Assert.False(values("ScanIncomplete")?.Boolean);
-        Assert.True(values("HasAttachments")?.Boolean);
-        Assert.Equal(new DateTimeOffset(2026, 1, 3, 0, 0, 0, TimeSpan.Zero), values("EarliestReceivedAt")?.Timestamp);
-        Assert.Equal(new DateTimeOffset(2026, 1, 10, 0, 0, 0, TimeSpan.Zero), values("LatestReceivedAt")?.Timestamp);
-        Assert.Null(values("Subject"));
+        Assert.Equal("PST", (values.GetValueOrDefault("StoreKind") as string));
+        Assert.True((values.GetValueOrDefault("FolderCount") as int?) >= 2);
+        Assert.Equal(2, (values.GetValueOrDefault("MessageCount") as int?));
+        Assert.False((values.GetValueOrDefault("ScanIncomplete") as bool?));
+        Assert.True((values.GetValueOrDefault("HasAttachments") as bool?));
+        Assert.Equal(new DateTimeOffset(2026, 1, 3, 0, 0, 0, TimeSpan.Zero), (values.GetValueOrDefault("EarliestReceivedAt") as DateTimeOffset?));
+        Assert.Equal(new DateTimeOffset(2026, 1, 10, 0, 0, 0, TimeSpan.Zero), (values.GetValueOrDefault("LatestReceivedAt") as DateTimeOffset?));
+        Assert.Null(values.GetValueOrDefault("Subject"));
     }
 
     [Fact]
@@ -122,13 +123,13 @@ public sealed class EmailMetadataPluginTests
         var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "protected.pst");
         var values = await CaptureAsync(".pst", await File.ReadAllBytesAsync(path));
 
-        Assert.Equal("PST", values("StoreKind")?.Text);
-        Assert.True(values("Protected")?.Boolean);
-        Assert.True(values("ScanIncomplete")?.Boolean);
-        Assert.Equal(nameof(EmailStorePasswordException), values("StoreDiagnosticCode")?.Text);
-        Assert.Null(values("IsEncrypted"));
-        Assert.Null(values("FolderCount"));
-        Assert.Null(values("MessageCount"));
+        Assert.Equal("PST", (values.GetValueOrDefault("StoreKind") as string));
+        Assert.True((values.GetValueOrDefault("Protected") as bool?));
+        Assert.True((values.GetValueOrDefault("ScanIncomplete") as bool?));
+        Assert.Equal(nameof(EmailStorePasswordException), (values.GetValueOrDefault("StoreDiagnosticCode") as string));
+        Assert.Null(values.GetValueOrDefault("IsEncrypted"));
+        Assert.Null(values.GetValueOrDefault("FolderCount"));
+        Assert.Null(values.GetValueOrDefault("MessageCount"));
     }
 
     [Fact]
@@ -140,11 +141,11 @@ public sealed class EmailMetadataPluginTests
         bytes[513] = 3;
         var values = await CaptureAsync(".pst", bytes);
 
-        Assert.True(values("IsEncrypted")?.Boolean);
-        Assert.True(values("Protected")?.Boolean);
-        Assert.True(values("ScanIncomplete")?.Boolean);
-        Assert.Equal("UnsupportedPstEncryptionMethod", values("StoreDiagnosticCode")?.Text);
-        Assert.Null(values("MessageCount"));
+        Assert.True((values.GetValueOrDefault("IsEncrypted") as bool?));
+        Assert.True((values.GetValueOrDefault("Protected") as bool?));
+        Assert.True((values.GetValueOrDefault("ScanIncomplete") as bool?));
+        Assert.Equal("UnsupportedPstEncryptionMethod", (values.GetValueOrDefault("StoreDiagnosticCode") as string));
+        Assert.Null(values.GetValueOrDefault("MessageCount"));
     }
 
     [Fact]
@@ -166,10 +167,10 @@ public sealed class EmailMetadataPluginTests
         }
 
         var values = await CaptureAsync(".pst", await File.ReadAllBytesAsync(path));
-        Assert.Equal(2048, values("MessageCount")?.Integer);
-        Assert.True(values("ScanIncomplete")?.Boolean);
-        Assert.Equal("ItemScanLimit", values("StoreDiagnosticCode")?.Text);
-        Assert.Null(values("HasAttachments"));
+        Assert.Equal(2048, (values.GetValueOrDefault("MessageCount") as int?));
+        Assert.True((values.GetValueOrDefault("ScanIncomplete") as bool?));
+        Assert.Equal("ItemScanLimit", (values.GetValueOrDefault("StoreDiagnosticCode") as string));
+        Assert.Null(values.GetValueOrDefault("HasAttachments"));
     }
 
     private static EmailDocument CreateMessage(string subject) => new()
@@ -177,11 +178,14 @@ public sealed class EmailMetadataPluginTests
         Subject = subject
     };
 
-    private static async Task<Func<string, MediaMetadataValue?>> CaptureAsync(string extension, byte[] bytes)
+    private static async Task<Dictionary<string, object>> CaptureAsync(string extension, byte[] bytes)
     {
         var plugin = new EmailMetadataPlugin();
-        var result = await plugin.ExtractAsync(new MediaItem(extension, null, bytes.Length),
-            new ByteArrayMediaSource(bytes), null, default);
-        return key => result.Values.SingleOrDefault(value => value.Key == key);
+        using var source = new ByteArrayMetadataStream(bytes);
+        var name = "fixture" + extension;
+        using var input = new MetadataGatheringInput(name, source);
+        var properties = new Dictionary<string, object>();
+        await plugin.GatherAsync(MetadataTarget.FilePath(name), properties, input, default);
+        return properties;
     }
 }

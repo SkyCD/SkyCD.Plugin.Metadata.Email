@@ -17,32 +17,27 @@ public sealed class EmailMetadataPlugin : IMetadataGatherer
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
 
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input) =>
-        input.File is not null && input.FileSource is not null;
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Success(SourceId, null, NoFacts));
-
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
-    {
-        var data = await ExtractAsync(input.File!, input.FileSource!, input.Progress, cancellationToken).ConfigureAwait(false);
-        return new MetadataGatheringResult(SourceId, null, true, NoFacts, null) { Extraction = data };
-    }
-
-    private static readonly IReadOnlyDictionary<string, string> NoFacts = new Dictionary<string, string>();
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
     internal const int MaxSourceBytes = 16 * 1024 * 1024;
 
     public MediaDescriptor Descriptor => EmailSchema.Descriptor;
 
-    public async Task<MediaExtractionResult> ExtractAsync(
-        MediaItem item, IMediaSource source, IProgress<MediaProgress>? progress, CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
+        if (!IsSupported(target, input, properties))
+            return MetadataGatheringResult.Skip(SourceId);
+
         cancellationToken.ThrowIfCancellationRequested();
-        var extension = item.Extension.TrimStart('.').ToLowerInvariant();
-        var format = extension is "eml" or "msg" or "pst" ? extension : item.ContentType?.ToLowerInvariant() switch
+        var extension = input.FileExtension ?? string.Empty;
+        var contentType = properties.TryGetValue("ContentType", out var value) ? value as string : null;
+        var format = extension is "eml" or "msg" or "pst" ? extension : contentType?.ToLowerInvariant() switch
         {
             "message/rfc822" => "eml",
             "application/vnd.ms-outlook" => "msg",
@@ -50,40 +45,70 @@ public sealed class EmailMetadataPlugin : IMetadataGatherer
             _ => throw new EmailDecodeException(extension)
         };
 
-        var length = source.Length;
-        var limit = Math.Min(MaxSourceBytes, source.RemainingReadBytes);
-        if (length > limit)
-        {
-            throw new EmailSourceTooLargeException(length, limit);
-        }
-
-        if (length <= 0)
-        {
-            throw new EmailDecodeException(format);
-        }
-
-        var bytes = new byte[(int)length];
-        for (var offset = 0; offset < bytes.Length;)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var count = Math.Min(256 * 1024, bytes.Length - offset);
-            var chunk = await source.ReadAsync(offset, count, cancellationToken).ConfigureAwait(false);
-            if (chunk.Length != count)
-            {
-                throw new EmailDecodeException(format);
-            }
-
-            chunk.CopyTo(bytes.AsMemory(offset, count));
-            offset += count;
-        }
-
-        progress?.Report(new MediaProgress(0.5));
+        var bytes = await ReadBytesAsync(input, properties, format, cancellationToken).ConfigureAwait(false);
+        input.Progress?.Report(new MediaProgress(0.5));
         using var stream = new MemoryStream(bytes, writable: false);
         var values = format == "pst"
             ? EmailMetadataReader.ReadStore(stream, cancellationToken)
             : EmailMetadataReader.ReadMessage(stream, format, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        progress?.Report(new MediaProgress(1));
-        return new MediaExtractionResult(values);
+        input.Progress?.Report(new MediaProgress(1));
+        foreach (var (key, fact) in values)
+            properties[key] = fact;
+
+        return MetadataGatheringResult.Success(SourceId);
+    }
+
+    private static async Task<byte[]> ReadBytesAsync(
+        MetadataGatheringInput input,
+        IDictionary<string, object> properties,
+        string format,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var source = input.Stream;
+        var length = source.CanSeek ? source.Length :
+            properties.TryGetValue("Length", out var value) && value is long knownLength ? knownLength : (long?)null;
+        const int limit = MaxSourceBytes;
+        if (length > limit)
+            throw new EmailSourceTooLargeException(length.Value, limit);
+
+        byte[] bytes;
+        if (length is >= 0)
+        {
+            bytes = new byte[length.Value];
+            try
+            {
+                await source.ReadExactlyAsync(bytes, cancellationToken).ConfigureAwait(false);
+            }
+            catch (EndOfStreamException)
+            {
+                throw new EmailDecodeException(format);
+            }
+        }
+        else
+        {
+            using var buffer = new MemoryStream();
+            var chunk = new byte[(int)Math.Min(256 * 1024, limit + 1)];
+            while (true)
+            {
+                var count = (int)Math.Min(chunk.Length, limit - buffer.Length + 1);
+                var read = await source.ReadAsync(chunk.AsMemory(0, count), cancellationToken).ConfigureAwait(false);
+                if (read == 0)
+                    break;
+                if (read > limit - buffer.Length)
+                    throw new EmailSourceTooLargeException(buffer.Length + read, limit);
+
+                buffer.Write(chunk, 0, read);
+            }
+
+            bytes = buffer.ToArray();
+        }
+
+        if (bytes.Length == 0)
+            throw new EmailDecodeException(format);
+
+        return bytes;
     }
 }
