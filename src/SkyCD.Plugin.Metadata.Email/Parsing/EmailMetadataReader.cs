@@ -25,7 +25,7 @@ internal static class EmailMetadataReader
         maxFolderCount: 4096, maxDecodedPropertyBytesPerItem: 1024 * 1024,
         maxDecodedTableBytes: 16 * 1024 * 1024);
 
-    public static IReadOnlyList<MediaMetadataValue> ReadMessage(Stream stream, string format, CancellationToken token)
+    public static IReadOnlyDictionary<string, object> ReadMessage(Stream stream, string format, CancellationToken token)
     {
         using var result = MessageReader.ReadDocument(stream, "message." + format, token);
         var message = result.Document;
@@ -36,14 +36,14 @@ internal static class EmailMetadataReader
             throw new EmailDecodeException(format);
         }
 
-        var values = new List<MediaMetadataValue>
+        var values = new Dictionary<string, object>
         {
-            new(MessageFormat, MediaMetadataType.Text, Text: format.ToUpperInvariant()),
-            new(ToCount, MediaMetadataType.Integer, Integer: message.Recipients.Count(r => r.Kind == EmailRecipientKind.To)),
-            new(CcCount, MediaMetadataType.Integer, Integer: message.Recipients.Count(r => r.Kind == EmailRecipientKind.Cc)),
-            new(BccCount, MediaMetadataType.Integer, Integer: message.Recipients.Count(r => r.Kind == EmailRecipientKind.Bcc)),
-            new(AttachmentCount, MediaMetadataType.Integer, Integer: message.Attachments.Count),
-            new(HasHtmlBody, MediaMetadataType.Boolean, Boolean: !string.IsNullOrEmpty(message.Body.Html))
+            [MessageFormat] = format.ToUpperInvariant(),
+            [ToCount] = message.Recipients.Count(r => r.Kind == EmailRecipientKind.To),
+            [CcCount] = message.Recipients.Count(r => r.Kind == EmailRecipientKind.Cc),
+            [BccCount] = message.Recipients.Count(r => r.Kind == EmailRecipientKind.Bcc),
+            [AttachmentCount] = message.Attachments.Count,
+            [HasHtmlBody] = !string.IsNullOrEmpty(message.Body.Html)
         };
         AddText(values, Subject, message.Subject);
         AddText(values, From, message.From?.Address ?? message.From?.DisplayName);
@@ -61,15 +61,15 @@ internal static class EmailMetadataReader
 
         if ((message.Body.Text ?? message.Body.Html ?? message.Body.Rtf) is { } body)
         {
-            values.Add(new MediaMetadataValue(BodyLength, MediaMetadataType.Integer, Integer: body.Length));
+            values[BodyLength] = body.Length;
         }
 
         return values;
     }
 
-    public static IReadOnlyList<MediaMetadataValue> ReadStore(Stream stream, CancellationToken token)
+    public static IReadOnlyDictionary<string, object> ReadStore(Stream stream, CancellationToken token)
     {
-        var values = new List<MediaMetadataValue> { new(StoreKind, MediaMetadataType.Text, Text: "PST") };
+        var values = new Dictionary<string, object> { [StoreKind] = "PST" };
         EmailStoreSession session;
         try
         {
@@ -77,8 +77,8 @@ internal static class EmailMetadataReader
         }
         catch (EmailStorePasswordException exception)
         {
-            values.Add(new MediaMetadataValue(Protected, MediaMetadataType.Boolean, Boolean: true));
-            values.Add(new MediaMetadataValue(ScanIncomplete, MediaMetadataType.Boolean, Boolean: true));
+            values[Protected] = true;
+            values[ScanIncomplete] = true;
             AddText(values, StoreDiagnosticCode, exception.GetType().Name);
             return values;
         }
@@ -86,9 +86,9 @@ internal static class EmailMetadataReader
             exception.Message.StartsWith("Unsupported PST/OST encryption method ", StringComparison.Ordinal))
         {
             // OfficeIMO 3.6.2 exposes this condition as a NotSupportedException without a diagnostic code.
-            values.Add(new MediaMetadataValue(IsEncrypted, MediaMetadataType.Boolean, Boolean: true));
-            values.Add(new MediaMetadataValue(Protected, MediaMetadataType.Boolean, Boolean: true));
-            values.Add(new MediaMetadataValue(ScanIncomplete, MediaMetadataType.Boolean, Boolean: true));
+            values[IsEncrypted] = true;
+            values[Protected] = true;
+            values[ScanIncomplete] = true;
             AddText(values, StoreDiagnosticCode, "UnsupportedPstEncryptionMethod");
             return values;
         }
@@ -100,15 +100,15 @@ internal static class EmailMetadataReader
                 throw new EmailDecodeException("pst");
             }
 
-            values.Add(new MediaMetadataValue(Protected, MediaMetadataType.Boolean, Boolean: false));
-            values.Add(new MediaMetadataValue(FolderCount, MediaMetadataType.Integer, Integer: session.Folders.Count));
+            values[Protected] = false;
+            values[FolderCount] = session.Folders.Count;
             AddStoreSummary(session, values, token);
         }
 
         return values;
     }
 
-    private static void AddStoreSummary(EmailStoreSession session, List<MediaMetadataValue> values, CancellationToken token)
+    private static void AddStoreSummary(EmailStoreSession session, IDictionary<string, object> values, CancellationToken token)
     {
         var count = 0;
         var incomplete = false;
@@ -150,31 +150,31 @@ internal static class EmailMetadataReader
         var warning = session.Diagnostics.FirstOrDefault(d => d.Severity != EmailStoreDiagnosticSeverity.Information);
         incomplete |= warning is not null;
         AddText(values, StoreDiagnosticCode, warning?.Code ?? diagnostic);
-        values.Add(new MediaMetadataValue(MessageCount, MediaMetadataType.Integer, Integer: count));
-        values.Add(new MediaMetadataValue(ScanIncomplete, MediaMetadataType.Boolean, Boolean: incomplete));
+        values[MessageCount] = count;
+        values[ScanIncomplete] = incomplete;
         if (hasAttachments || (!incomplete && attachmentStateKnown))
         {
-            values.Add(new MediaMetadataValue(HasAttachments, MediaMetadataType.Boolean, Boolean: hasAttachments));
+            values[HasAttachments] = hasAttachments;
         }
 
         AddTimestamp(values, EarliestReceivedAt, earliest);
         AddTimestamp(values, LatestReceivedAt, latest);
     }
 
-    private static void AddText(List<MediaMetadataValue> values, string key, string? text)
+    private static void AddText(IDictionary<string, object> values, string key, string? text)
     {
         if (!string.IsNullOrWhiteSpace(text))
         {
             text = text.Trim();
-            values.Add(new MediaMetadataValue(key, MediaMetadataType.Text, Text: text[..Math.Min(text.Length, MaxTextLength)]));
+            values[key] = text[..Math.Min(text.Length, MaxTextLength)];
         }
     }
 
-    private static void AddTimestamp(List<MediaMetadataValue> values, string key, DateTimeOffset? date)
+    private static void AddTimestamp(IDictionary<string, object> values, string key, DateTimeOffset? date)
     {
         if (date is { } timestamp)
         {
-            values.Add(new MediaMetadataValue(key, MediaMetadataType.Timestamp, Timestamp: timestamp));
+            values[key] = timestamp;
         }
     }
 }
