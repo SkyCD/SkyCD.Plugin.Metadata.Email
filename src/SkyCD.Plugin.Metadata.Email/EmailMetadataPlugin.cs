@@ -28,10 +28,10 @@ public sealed class EmailMetadataPlugin : IMetadataGatherer
     public int OutputSchemaVersion => 1;
     public IReadOnlyList<string> OutputPropertyKeys => EmailSchema.DescriptorPropertyKeys;
     public IReadOnlyDictionary<string, string>? OutputUnits => null;
-    public IReadOnlyList<string> FileExtensions => EmailSchema.DescriptorExtensions;
-    public IReadOnlyList<string> FileContentTypes => EmailSchema.DescriptorContentTypes;
-    public int FilePriority => 0;
-    public bool IsFileOptIn => false;
+    public IReadOnlyList<string> SupportedExtensions => EmailSchema.DescriptorExtensions;
+    public IReadOnlyList<string> SupportedContentTypes => EmailSchema.DescriptorContentTypes;
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
