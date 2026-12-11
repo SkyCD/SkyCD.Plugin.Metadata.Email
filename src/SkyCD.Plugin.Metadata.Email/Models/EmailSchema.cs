@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SkyCD.SDK.Capabilities.Media;
 
 namespace SkyCD.Plugin.Metadata.Email.Models;
@@ -30,33 +31,33 @@ internal static class EmailSchema
     public const string EarliestReceivedAt = nameof(EarliestReceivedAt);
     public const string LatestReceivedAt = nameof(LatestReceivedAt);
 
-    public static MediaDescriptor Descriptor { get; } = new MediaDescriptor("skycd.email.metadata", 1,
-        [
-            MessageFormat,
-            Subject,
-            From,
-            MessageId,
-            InReplyTo,
-            AttachmentNames,
-            ConversationTopic,
-            StoreKind,
-            StoreDiagnosticCode,
-            ToCount,
-            CcCount,
-            BccCount,
-            AttachmentCount,
-            BodyLength,
-            FolderCount,
-            MessageCount,
-            HasHtmlBody,
-            ScanIncomplete,
-            HasAttachments,
-            Protected,
-            IsEncrypted,
-            SentAt,
-            ReceivedAt,
-            EarliestReceivedAt,
-            LatestReceivedAt,
-        ])
-    { Extensions = [".eml", ".msg", ".pst"], ContentTypes = ["message/rfc822", "application/vnd.ms-outlook", "application/vnd.ms-outlook-pst"] };
+    public static readonly IReadOnlyList<string> DescriptorExtensions = [".eml", ".msg", ".pst"];
+    public static readonly IReadOnlyList<string> DescriptorContentTypes = ["message/rfc822", "application/vnd.ms-outlook", "application/vnd.ms-outlook-pst"];
+    public static readonly IReadOnlyList<string> DescriptorPropertyKeys = [
+        MessageFormat,
+        Subject,
+        From,
+        MessageId,
+        InReplyTo,
+        AttachmentNames,
+        ConversationTopic,
+        StoreKind,
+        StoreDiagnosticCode,
+        ToCount,
+        CcCount,
+        BccCount,
+        AttachmentCount,
+        BodyLength,
+        FolderCount,
+        MessageCount,
+        HasHtmlBody,
+        ScanIncomplete,
+        HasAttachments,
+        Protected,
+        IsEncrypted,
+        SentAt,
+        ReceivedAt,
+        EarliestReceivedAt,
+        LatestReceivedAt,
+    ];
 }
