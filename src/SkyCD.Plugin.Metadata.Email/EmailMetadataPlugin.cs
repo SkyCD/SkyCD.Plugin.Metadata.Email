@@ -12,7 +12,7 @@ namespace SkyCD.Plugin.Metadata.Email;
 
 public sealed class EmailMetadataPlugin : IMetadataGatherer
 {
-    public string SourceId => OutputSchemaId;
+    public string SourceId => "skycd.email.metadata";
     public string DisplayName => "Email Metadata";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
@@ -24,10 +24,6 @@ public sealed class EmailMetadataPlugin : IMetadataGatherer
 
     internal const int MaxSourceBytes = 16 * 1024 * 1024;
 
-    public string OutputSchemaId => "skycd.email.metadata";
-    public int OutputSchemaVersion => 1;
-    public IReadOnlyList<string> OutputPropertyKeys => EmailSchema.DescriptorPropertyKeys;
-    public IReadOnlyDictionary<string, string>? OutputUnits => null;
     public IReadOnlyList<string> SupportedExtensions => EmailSchema.DescriptorExtensions;
     public IReadOnlyList<string> SupportedContentTypes => EmailSchema.DescriptorContentTypes;
     public int GatheringPriority => 0;

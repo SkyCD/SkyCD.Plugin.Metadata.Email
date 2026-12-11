@@ -33,31 +33,4 @@ internal static class EmailSchema
 
     public static readonly IReadOnlyList<string> DescriptorExtensions = [".eml", ".msg", ".pst"];
     public static readonly IReadOnlyList<string> DescriptorContentTypes = ["message/rfc822", "application/vnd.ms-outlook", "application/vnd.ms-outlook-pst"];
-    public static readonly IReadOnlyList<string> DescriptorPropertyKeys = [
-        MessageFormat,
-        Subject,
-        From,
-        MessageId,
-        InReplyTo,
-        AttachmentNames,
-        ConversationTopic,
-        StoreKind,
-        StoreDiagnosticCode,
-        ToCount,
-        CcCount,
-        BccCount,
-        AttachmentCount,
-        BodyLength,
-        FolderCount,
-        MessageCount,
-        HasHtmlBody,
-        ScanIncomplete,
-        HasAttachments,
-        Protected,
-        IsEncrypted,
-        SentAt,
-        ReceivedAt,
-        EarliestReceivedAt,
-        LatestReceivedAt,
-    ];
 }
