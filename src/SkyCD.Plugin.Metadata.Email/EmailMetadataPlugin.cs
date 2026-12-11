@@ -1,3 +1,4 @@
+using SkyCD.SDK.Localization;
 using System.Collections.Generic;
 using System;
 using System.IO;
@@ -12,6 +13,13 @@ namespace SkyCD.Plugin.Metadata.Email;
 
 public sealed class EmailMetadataPlugin : IMetadataGatherer
 {
+    public EmailMetadataPlugin(ITranslationRegistry registry)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        registry.RegisterCatalog(new EmbeddedTranslationCatalog(typeof(EmailMetadataPlugin).Assembly,
+            "SkyCD.Plugin.Metadata.Email.Translations."));
+    }
+
     public string SourceId => "skycd.email.metadata";
     public string DisplayName => "Email Metadata";
     public bool IsSupported(MetadataGatheringInput input) =>
