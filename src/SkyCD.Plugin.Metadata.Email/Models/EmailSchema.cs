@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SkyCD.SDK.Capabilities.Media;
 
 namespace SkyCD.Plugin.Metadata.Email.Models;
@@ -30,35 +31,6 @@ internal static class EmailSchema
     public const string EarliestReceivedAt = nameof(EarliestReceivedAt);
     public const string LatestReceivedAt = nameof(LatestReceivedAt);
 
-    public static MediaDescriptor Descriptor { get; } = new(
-        [".eml", ".msg", ".pst"],
-        ["message/rfc822", "application/vnd.ms-outlook", "application/vnd.ms-outlook-pst"],
-        new MediaMetadataSchema("skycd.email.metadata", 1,
-        [
-            new(MessageFormat),
-            new(Subject),
-            new(From),
-            new(MessageId),
-            new(InReplyTo),
-            new(AttachmentNames),
-            new(ConversationTopic),
-            new(StoreKind),
-            new(StoreDiagnosticCode),
-            new(ToCount),
-            new(CcCount),
-            new(BccCount),
-            new(AttachmentCount),
-            new(BodyLength),
-            new(FolderCount),
-            new(MessageCount),
-            new(HasHtmlBody),
-            new(ScanIncomplete),
-            new(HasAttachments),
-            new(Protected),
-            new(IsEncrypted),
-            new(SentAt),
-            new(ReceivedAt),
-            new(EarliestReceivedAt),
-            new(LatestReceivedAt),
-        ]));
+    public static readonly IReadOnlyList<string> DescriptorExtensions = [".eml", ".msg", ".pst"];
+    public static readonly IReadOnlyList<string> DescriptorContentTypes = ["message/rfc822", "application/vnd.ms-outlook", "application/vnd.ms-outlook-pst"];
 }

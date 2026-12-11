@@ -12,13 +12,10 @@ namespace SkyCD.Plugin.Metadata.Email;
 
 public sealed class EmailMetadataPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => "skycd.email.metadata";
     public string DisplayName => "Email Metadata";
-    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
-        IDictionary<string, object> properties) => input.FileName is not null;
+    public bool IsSupported(MetadataGatheringInput input) =>
+        input.MatchesFile(Extensions, ContentTypes);
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
@@ -26,12 +23,15 @@ public sealed class EmailMetadataPlugin : IMetadataGatherer
 
     internal const int MaxSourceBytes = 16 * 1024 * 1024;
 
-    public MediaDescriptor Descriptor => EmailSchema.Descriptor;
+    private static IReadOnlyList<string> Extensions => EmailSchema.DescriptorExtensions;
+    private static IReadOnlyList<string> ContentTypes => EmailSchema.DescriptorContentTypes;
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
-        if (!IsSupported(target, input, properties))
+        if (!IsSupported(input))
             return MetadataGatheringResult.Skip(SourceId);
 
         cancellationToken.ThrowIfCancellationRequested();
