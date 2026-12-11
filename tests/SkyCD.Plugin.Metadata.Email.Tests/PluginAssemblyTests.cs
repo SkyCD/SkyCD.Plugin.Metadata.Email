@@ -1,5 +1,5 @@
-using System.Reflection;
-using SkyCD.Testing;
+using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Lifecycle;
 using Xunit;
 
 namespace SkyCD.Plugin.Metadata.Email.Tests;
@@ -9,8 +9,9 @@ public sealed class PluginAssemblyTests
     [Fact]
     public void AssemblyExposesPluginCapabilities()
     {
-        var metadata = PluginAssemblyMetadata.Inspect(Assembly.Load("SkyCD.Plugin.Metadata.Email"));
-
-        Assert.NotEmpty(metadata.CapabilityTypes);
+        var capability = typeof(EmailMetadataPlugin);
+        Assert.True(typeof(IMetadataGatherer).IsAssignableFrom(capability));
+        Assert.Contains(capability.Assembly.GetCustomAttributesData(),
+            attribute => attribute.AttributeType == typeof(PluginIdAttribute));
     }
 }

@@ -1,0 +1,8 @@
+exceptions:
+  sky_cd:
+    plugin:
+      metadata:
+        email:
+          exceptions:
+            email_decode_exception: "Nepavyko iškoduoti el. pašto failo."
+            email_source_too_large_exception: "El. pašto failas viršija palaikomą dydžio ribą."

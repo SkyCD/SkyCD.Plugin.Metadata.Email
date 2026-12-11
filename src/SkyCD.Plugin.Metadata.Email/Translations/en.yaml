@@ -1,0 +1,8 @@
+exceptions:
+  sky_cd:
+    plugin:
+      metadata:
+        email:
+          exceptions:
+            email_decode_exception: "The email file could not be decoded."
+            email_source_too_large_exception: "The email file exceeds the supported size limit."
