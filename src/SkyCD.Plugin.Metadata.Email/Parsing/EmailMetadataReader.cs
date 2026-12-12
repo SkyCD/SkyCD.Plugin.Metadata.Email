@@ -39,10 +39,12 @@ internal static class EmailMetadataReader
         var values = new Dictionary<string, object>
         {
             [MessageFormat] = format.ToUpperInvariant(),
-            [ToCount] = message.Recipients.Count(r => r.Kind == EmailRecipientKind.To),
-            [CcCount] = message.Recipients.Count(r => r.Kind == EmailRecipientKind.Cc),
-            [BccCount] = message.Recipients.Count(r => r.Kind == EmailRecipientKind.Bcc),
-            [AttachmentCount] = message.Attachments.Count,
+            // The host infers a value type only from string, long, double, bool, DateTimeOffset and byte[],
+            // so counts are published as Int64 instead of the Int32 that the sources return.
+            [ToCount] = (long)message.Recipients.Count(r => r.Kind == EmailRecipientKind.To),
+            [CcCount] = (long)message.Recipients.Count(r => r.Kind == EmailRecipientKind.Cc),
+            [BccCount] = (long)message.Recipients.Count(r => r.Kind == EmailRecipientKind.Bcc),
+            [AttachmentCount] = (long)message.Attachments.Count,
             [HasHtmlBody] = !string.IsNullOrEmpty(message.Body.Html)
         };
         AddText(values, Subject, message.Subject);
@@ -61,7 +63,7 @@ internal static class EmailMetadataReader
 
         if ((message.Body.Text ?? message.Body.Html ?? message.Body.Rtf) is { } body)
         {
-            values[BodyLength] = body.Length;
+            values[BodyLength] = (long)body.Length;
         }
 
         return values;
@@ -101,7 +103,7 @@ internal static class EmailMetadataReader
             }
 
             values[Protected] = false;
-            values[FolderCount] = session.Folders.Count;
+            values[FolderCount] = (long)session.Folders.Count;
             AddStoreSummary(session, values, token);
         }
 
@@ -150,7 +152,7 @@ internal static class EmailMetadataReader
         var warning = session.Diagnostics.FirstOrDefault(d => d.Severity != EmailStoreDiagnosticSeverity.Information);
         incomplete |= warning is not null;
         AddText(values, StoreDiagnosticCode, warning?.Code ?? diagnostic);
-        values[MessageCount] = count;
+        values[MessageCount] = (long)count;
         values[ScanIncomplete] = incomplete;
         if (hasAttachments || (!incomplete && attachmentStateKnown))
         {
