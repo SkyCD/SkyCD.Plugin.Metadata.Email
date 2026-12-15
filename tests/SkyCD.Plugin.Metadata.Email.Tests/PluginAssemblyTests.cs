@@ -1,5 +1,5 @@
 using SkyCD.SDK.Capabilities.Media;
-using SkyCD.SDK.Lifecycle;
+using SkyCD.SDK.Attributes;
 using Xunit;
 
 namespace SkyCD.Plugin.Metadata.Email.Tests;

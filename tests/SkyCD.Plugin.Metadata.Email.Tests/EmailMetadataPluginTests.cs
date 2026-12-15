@@ -210,7 +210,7 @@ public sealed class EmailMetadataPluginTests
 
     private static async Task<Dictionary<string, object>> CaptureAsync(string extension, byte[] bytes)
     {
-        var plugin = new EmailMetadataPlugin(new RecordingTranslationRegistry());
+        var plugin = new EmailMetadataPlugin(new RecordingTranslationService());
         using var source = new ByteArrayMetadataStream(bytes);
         var name = "fixture" + extension;
         using var input = new MetadataGatheringInput(name, source);
