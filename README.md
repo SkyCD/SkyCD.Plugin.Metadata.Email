@@ -82,4 +82,4 @@ Long text values are cut at 1024 characters, and each attachment name at 128 cha
 
 ## License
 
-[MIT](LICENSE). The mail reading library used here, [OfficeIMO](https://github.com/EvotecIT/OfficeIMO), is MIT licensed, and so is the fixture builder the protected store test file derives from. Third party attributions ship with the application's notices.
+The mail reading library used here, [OfficeIMO](https://github.com/EvotecIT/OfficeIMO), is MIT licensed, and so is the fixture builder the protected store test file derives from. Third party attributions ship with the application's notices.
