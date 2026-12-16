@@ -25,5 +25,5 @@ jobs:
     with:
       publish: true
       display-name: 'Email Metadata'
-      min-host-version: '3.0.0''
+      min-host-version: '3.0.0'
       min-host-version-since: '0.1.5'
