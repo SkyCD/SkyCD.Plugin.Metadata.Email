@@ -203,18 +203,170 @@ public sealed class EmailMetadataPluginTests
         Assert.Null(values.GetValueOrDefault("HasAttachments"));
     }
 
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    [InlineData("\r")]
+    public async Task CapturesMboxMailboxFacts(string ending)
+    {
+        var first = MboxMessage("First", "Sat Jan 03 00:00:00 2026",
+            "Received: from example.test; Sun, 04 Jan 2026 01:00:00 +0000\n" +
+            "Content-Type: multipart/mixed; boundary=parts\n\n" +
+            "--parts\nContent-Type: text/plain\n\nPrivate body\n>From escaped\n>>From nested\n" +
+            "--parts\nContent-Type: application/octet-stream\n" +
+            "Content-Disposition: attachment; filename=private.txt\n" +
+            "Content-Transfer-Encoding: base64\n\nZGF0YQ==\n--parts--\n");
+        var last = MboxMessage("Last", "Sat Jan 10 00:00:00 2026");
+        var values = await CaptureAsync(".MBOX", Encoding.ASCII.GetBytes((first + last).Replace("\n", ending)));
+
+        Assert.Equal("mbox", values.GetValueOrDefault("StoreKind"));
+        Assert.Equal(1L, values.GetValueOrDefault("FolderCount"));
+        Assert.Equal(2L, values.GetValueOrDefault("MessageCount"));
+        Assert.Equal(false, values.GetValueOrDefault("ScanIncomplete"));
+        Assert.Equal(true, values.GetValueOrDefault("HasAttachments"));
+        Assert.Equal(new DateTimeOffset(2026, 1, 4, 1, 0, 0, TimeSpan.Zero), values.GetValueOrDefault("EarliestReceivedAt"));
+        Assert.Equal(new DateTimeOffset(2026, 1, 10, 0, 0, 0, TimeSpan.Zero), values.GetValueOrDefault("LatestReceivedAt"));
+        Assert.Null(values.GetValueOrDefault("StoreDiagnosticCode"));
+        Assert.All(values.Keys, key => Assert.Contains(key, new[]
+        {
+            "StoreKind", "FolderCount", "MessageCount", "ScanIncomplete", "HasAttachments",
+            "EarliestReceivedAt", "LatestReceivedAt"
+        }));
+    }
+
+    [Fact]
+    public async Task RecognizesMboxContentType()
+    {
+        var values = await CaptureAsync(".data", Encoding.ASCII.GetBytes(MboxMessage("Typed", "not-a-date")), "application/mbox");
+        Assert.Equal("mbox", values.GetValueOrDefault("StoreKind"));
+        Assert.Equal(1L, values.GetValueOrDefault("MessageCount"));
+        Assert.Equal(false, values.GetValueOrDefault("HasAttachments"));
+        Assert.Equal(false, values.GetValueOrDefault("ScanIncomplete"));
+        Assert.Null(values.GetValueOrDefault("EarliestReceivedAt"));
+        Assert.Null(values.GetValueOrDefault("LatestReceivedAt"));
+    }
+
+    [Theory]
+    [InlineData(2048, false)]
+    [InlineData(2049, true)]
+    public async Task MboxStopsAtMessageScanLimit(int messages, bool incomplete)
+    {
+        var mailbox = string.Concat(Enumerable.Repeat(MboxMessage("Synthetic", "Sat Jan 03 00:00:00 2026"), messages));
+        var values = await CaptureAsync(".mbox", Encoding.ASCII.GetBytes(mailbox));
+        Assert.Equal(2048L, values.GetValueOrDefault("MessageCount"));
+        Assert.Equal(incomplete, values.GetValueOrDefault("ScanIncomplete"));
+        Assert.Equal(incomplete ? "ItemScanLimit" : null, values.GetValueOrDefault("StoreDiagnosticCode"));
+        Assert.Equal(incomplete ? null : (object)false, values.GetValueOrDefault("HasAttachments"));
+    }
+
+    [Fact]
+    public async Task EmptyMboxIsAnEmptyMailbox()
+    {
+        var values = await CaptureAsync(".mbox", []);
+        Assert.Equal("mbox", values.GetValueOrDefault("StoreKind"));
+        Assert.Equal(0L, values.GetValueOrDefault("MessageCount"));
+        Assert.Equal(1L, values.GetValueOrDefault("FolderCount"));
+        Assert.Equal(false, values.GetValueOrDefault("ScanIncomplete"));
+        Assert.Equal(false, values.GetValueOrDefault("HasAttachments"));
+        Assert.Null(values.GetValueOrDefault("Protected"));
+        Assert.Null(values.GetValueOrDefault("IsEncrypted"));
+        Assert.Null(values.GetValueOrDefault("EarliestReceivedAt"));
+    }
+
+    [Theory]
+    [InlineData("not a mailbox", 0L)]
+    [InlineData("Subject: missing envelope\n\nBody", 0L)]
+    [InlineData("\nFrom sender@example.test Sat Jan 03 00:00:00 2026\nSubject: misplaced\n\nBody", 0L)]
+    [InlineData("From sender@example.test Sat Jan 03 00:00:00 2026\nHeaderless body", 1L)]
+    [InlineData("From sender@example.test Sat Jan 03 00:00:00 2026\n", 1L)]
+    public async Task MalformedMboxReportsPartialScan(string mailbox, long messages)
+    {
+        var values = await CaptureAsync(".mbox", Encoding.ASCII.GetBytes(mailbox));
+        Assert.Equal(messages, values.GetValueOrDefault("MessageCount"));
+        Assert.Equal(true, values.GetValueOrDefault("ScanIncomplete"));
+        Assert.NotNull(values.GetValueOrDefault("StoreDiagnosticCode"));
+        Assert.Null(values.GetValueOrDefault("HasAttachments"));
+        Assert.Null(values.GetValueOrDefault("Protected"));
+        Assert.Null(values.GetValueOrDefault("IsEncrypted"));
+    }
+
+    [Fact]
+    public async Task TruncatedMboxRetainsEarlierMessageFacts()
+    {
+        var mailbox = MboxMessage("Complete", "Sat Jan 03 00:00:00 2026") +
+            MboxMessage("Truncated", "Sat Jan 10 00:00:00 2026",
+                "Content-Type: multipart/mixed; boundary=parts\n\n" +
+                "--parts\nContent-Type: text/plain\n\nUnfinished body\n");
+        var values = await CaptureAsync(".mbox", Encoding.ASCII.GetBytes(mailbox));
+        Assert.Equal(2L, values.GetValueOrDefault("MessageCount"));
+        Assert.Equal(true, values.GetValueOrDefault("ScanIncomplete"));
+        Assert.NotNull(values.GetValueOrDefault("StoreDiagnosticCode"));
+        Assert.Equal(new DateTimeOffset(2026, 1, 3, 0, 0, 0, TimeSpan.Zero), values.GetValueOrDefault("EarliestReceivedAt"));
+        Assert.Null(values.GetValueOrDefault("HasAttachments"));
+    }
+
+    [Fact]
+    public async Task MboxDecodedPropertyLimitReportsPartialScan()
+    {
+        var mailbox = MboxMessage("Complete", "Sat Jan 03 00:00:00 2026") +
+            MboxMessage("Large", "Sat Jan 10 00:00:00 2026", "\n" + new string('x', 1024 * 1024 + 1));
+        var values = await CaptureAsync(".mbox", Encoding.ASCII.GetBytes(mailbox));
+        Assert.Equal(true, values.GetValueOrDefault("ScanIncomplete"));
+        Assert.NotNull(values.GetValueOrDefault("StoreDiagnosticCode"));
+        Assert.True((long)values["MessageCount"] >= 1);
+    }
+
+    [Fact]
+    public async Task PartialMboxStillReportsDetectedAttachments()
+    {
+        var mailbox = MboxMessage("Attachment", "Sat Jan 03 00:00:00 2026",
+            "Content-Type: application/octet-stream\n" +
+            "Content-Disposition: attachment; filename=private.txt\n\nPrivate content\n") +
+            "From sender@example.test Sat Jan 10 00:00:00 2026\n";
+        var values = await CaptureAsync(".mbox", Encoding.ASCII.GetBytes(mailbox));
+        Assert.Equal(2L, values.GetValueOrDefault("MessageCount"));
+        Assert.Equal(true, values.GetValueOrDefault("ScanIncomplete"));
+        Assert.Equal(true, values.GetValueOrDefault("HasAttachments"));
+        Assert.Null(values.GetValueOrDefault("AttachmentNames"));
+        Assert.Null(values.GetValueOrDefault("BodyLength"));
+    }
+
+    [Theory]
+    [InlineData(".eml")]
+    [InlineData(".msg")]
+    [InlineData(".pst")]
+    public async Task EmptyExistingFormatsRemainUnreadable(string extension)
+    {
+        var exception = await Record.ExceptionAsync(() => CaptureAsync(extension, []));
+        Assert.NotNull(exception);
+        Assert.Equal("EmailDecodeException", exception.GetType().Name);
+    }
+
+    [Fact]
+    public async Task MboxAboveSourceLimitIsRefused()
+    {
+        var exception = await Record.ExceptionAsync(() =>
+            CaptureAsync(".mbox", new byte[16 * 1024 * 1024 + 1]));
+        Assert.NotNull(exception);
+        Assert.Equal("EmailSourceTooLargeException", exception.GetType().Name);
+    }
+
+    private static string MboxMessage(string subject, string envelopeDate, string content = "\nBody\n") =>
+        $"From sender@example.test {envelopeDate}\nFrom: sender@example.test\nSubject: {subject}\n{content}";
+
     private static EmailDocument CreateMessage(string subject) => new()
     {
         Subject = subject
     };
 
-    private static async Task<Dictionary<string, object>> CaptureAsync(string extension, byte[] bytes)
+    private static async Task<Dictionary<string, object>> CaptureAsync(string extension, byte[] bytes, string? contentType = null)
     {
         var plugin = new EmailMetadataPlugin(new RecordingTranslationService());
         using var source = new ByteArrayMetadataStream(bytes);
         var name = "fixture" + extension;
-        using var input = new MetadataGatheringInput(name, source);
+        using var input = new MetadataGatheringInput(name, source) { MimeType = contentType };
         var properties = new Dictionary<string, object>();
+        Assert.True(plugin.IsSupported(input));
         await plugin.GatherAsync(MetadataTarget.FilePath(name), properties, input, default);
         return properties;
     }

@@ -6,7 +6,7 @@
 
 # Email Metadata
 
-Email Metadata reads the facts that saved mail messages carry and adds them to the SkyCD entry for each file, so you can search and sort a collection of saved messages without opening them one by one. It reads `.eml` messages, plus the `.msg` single message and `.pst` mailbox files that [Outlook](https://www.microsoft.com/en-us/microsoft-365/outlook) writes. It only reads: it records what it finds and leaves the file untouched.
+Email Metadata reads the facts that saved mail messages carry and adds them to the SkyCD entry for each file, so you can search and sort a collection of saved messages without opening them one by one. It reads `.eml` messages, plus the `.msg` single message and `.pst` mailbox files that [Outlook](https://www.microsoft.com/en-us/microsoft-365/outlook) writes, and `.mbox` mailboxes. It only reads: it records what it finds and leaves the file untouched.
 
 ## What this plugin supports
 
@@ -30,28 +30,32 @@ A file that SkyCD recognises gets extra properties on its entry, and the values 
 
 Long text values are cut at 1024 characters, and each attachment name at 128 characters. Attachment files and message bodies are not stored, only the names, lengths and counts above.
 
-### Mailboxes: `.pst`
+### Mailboxes: `.pst` and `.mbox`
 
 | Property | Value |
 | --- | --- |
-| `StoreKind` | `PST` |
-| `Protected` | Whether the store is password protected |
-| `IsEncrypted` | Whether the store uses an encryption method the reader cannot handle |
-| `ScanIncomplete` | Whether the scan stopped before it read the whole store |
-| `StoreDiagnosticCode` | Why the scan stopped, for example `EmailStorePasswordException`, `UnsupportedPstEncryptionMethod` or `ItemScanLimit` |
-| `FolderCount` | Number of folders |
+| `StoreKind` | `PST` or `mbox` |
+| `Protected` | Whether a PST store is password protected; omitted for mbox |
+| `IsEncrypted` | Whether a PST store uses an encryption method the reader cannot handle; omitted for mbox |
+| `ScanIncomplete` | Whether the scan was limited or encountered malformed data |
+| `StoreDiagnosticCode` | Why the scan is incomplete, for example `EmailStorePasswordException`, `UnsupportedPstEncryptionMethod`, `ItemScanLimit` or `EMAIL_MBOX_ENVELOPE_MISSING` |
+| `FolderCount` | Number of folders; an mbox file represents one logical folder |
 | `MessageCount` | Number of messages examined |
 | `HasAttachments` | Whether any examined message has an attachment |
 | `EarliestReceivedAt`, `LatestReceivedAt` | Date range of the examined messages |
 
-### Not supported
+Mbox files are recognised by `.mbox` extension or `application/mbox` content type. Both mboxo and mboxrd escaping, including `>From ` body lines, and LF, CRLF and CR line endings are supported. Received dates use the message's received header when available, otherwise the `From ` envelope date; a missing date is omitted rather than replaced with the sent date.
+
+An empty mbox is a valid mailbox with zero messages. Malformed entries and truncated MIME parts report `ScanIncomplete` and a reader diagnostic, while keeping counts and dates already examined. `MessageCount` includes malformed entries examined; `HasAttachments=false` is published only for a complete scan, while a detected attachment can still publish `true` for a partial scan. Truncation of otherwise valid plain text cannot be detected without a length or structural marker.
+
+### Limits and unsupported files
 
 - Sources above 16 MiB are refused with a size error instead of being read.
-- Empty files, files that fail to decode, and `.eml` files without headers are reported as unreadable rather than producing a half filled entry.
+- Empty single-message and PST files, files that fail to decode, and `.eml` files without headers are reported as unreadable rather than producing a half filled entry. Mbox reports malformed input through mailbox diagnostics.
 - A password protected `.pst` publishes only `Protected`, `ScanIncomplete` and `StoreDiagnosticCode`. No folder, message or date values come from it.
 - Large stores stop at 2048 examined messages. The entry then reports `ScanIncomplete` with `ItemScanLimit`, and the counts describe the part that was read.
 - Attachment content and message bodies are never copied into the entry.
-- Mailbox files other than `.pst` are rejected, and `mbox` files are not recognised at all.
+- Mailbox formats other than PST and mbox are not supported.
 - The plugin never writes to a file and adds no menus or Options pages.
 
 ## Installation
@@ -78,7 +82,7 @@ Long text values are cut at 1024 characters, and each attachment name at 128 cha
       dotnet test tests/SkyCD.Plugin.Metadata.Email.Tests/SkyCD.Plugin.Metadata.Email.Tests.csproj -c Release
       dotnet format src/SkyCD.Plugin.Metadata.Email/SkyCD.Plugin.Metadata.Email.csproj --verify-no-changes
 
-- Tests build their `.eml`, `.msg` and `.pst` fixtures at runtime. The one checked in file, `tests/SkyCD.Plugin.Metadata.Email.Tests/Fixtures/protected.pst`, is a synthetic password protected store generated from a mail library fixture builder, and one test patches a header byte to reach the unsupported encryption branch. See [Fixtures/README.md](tests/SkyCD.Plugin.Metadata.Email.Tests/Fixtures/README.md).
+- Tests build their `.eml`, `.msg`, `.pst` and `.mbox` fixtures at runtime. The one checked in file, `tests/SkyCD.Plugin.Metadata.Email.Tests/Fixtures/protected.pst`, is a synthetic password protected store generated from a mail library fixture builder, and one test patches a header byte to reach the unsupported encryption branch. See [Fixtures/README.md](tests/SkyCD.Plugin.Metadata.Email.Tests/Fixtures/README.md).
 
 ## License
 

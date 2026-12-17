@@ -69,6 +69,66 @@ internal static class EmailMetadataReader
         return values;
     }
 
+    public static IReadOnlyDictionary<string, object> ReadMbox(Stream stream, CancellationToken token)
+    {
+        var reader = new EmailMailboxReader(new EmailMailboxReaderOptions(
+            maxMailboxBytes: EmailMetadataPlugin.MaxSourceBytes,
+            messageOptions: new EmailReaderOptions(maxInputBytes: EmailMetadataPlugin.MaxSourceBytes,
+                includeAttachmentContent: false, includeEmbeddedMessages: false, preserveRawSource: false,
+                maxDecodedPropertyBytes: 1024 * 1024),
+            maxMessageCount: MaxScannedItems));
+        var values = new Dictionary<string, object> { [StoreKind] = "mbox", [FolderCount] = 1L };
+        var count = 0;
+        var hasAttachments = false;
+        DateTimeOffset? earliest = null;
+        DateTimeOffset? latest = null;
+        string? diagnostic = null;
+        try
+        {
+            foreach (var result in reader.ReadEntries(stream, token))
+            {
+                token.ThrowIfCancellationRequested();
+                count++;
+                var message = result.Entry.Document;
+                var warning = result.Diagnostics.FirstOrDefault(d => d.Severity != EmailDiagnosticSeverity.Information);
+                diagnostic ??= warning?.Code;
+                if (message.Headers.Count == 0)
+                {
+                    diagnostic ??= "EMAIL_MBOX_MESSAGE_HEADERS_MISSING";
+                }
+
+                hasAttachments |= message.Attachments.Count > 0;
+                if ((message.ReceivedDate ?? result.Entry.EnvelopeDate) is { } received)
+                {
+                    earliest = earliest is null || received < earliest ? received : earliest;
+                    latest = latest is null || received > latest ? received : latest;
+                }
+            }
+        }
+        catch (EmailLimitExceededException exception)
+        {
+            diagnostic = exception.LimitName == nameof(EmailMailboxReaderOptions.MaxMessageCount)
+                ? "ItemScanLimit" : exception.LimitName;
+        }
+        catch (InvalidDataException exception)
+        {
+            diagnostic ??= exception.Message.StartsWith("EMAIL_MBOX_ENVELOPE_MISSING:", StringComparison.Ordinal)
+                ? "EMAIL_MBOX_ENVELOPE_MISSING" : nameof(InvalidDataException);
+        }
+
+        values[MessageCount] = (long)count;
+        values[ScanIncomplete] = diagnostic is not null;
+        AddText(values, StoreDiagnosticCode, diagnostic);
+        if (hasAttachments || diagnostic is null)
+        {
+            values[HasAttachments] = hasAttachments;
+        }
+
+        AddTimestamp(values, EarliestReceivedAt, earliest);
+        AddTimestamp(values, LatestReceivedAt, latest);
+        return values;
+    }
+
     public static IReadOnlyDictionary<string, object> ReadStore(Stream stream, CancellationToken token)
     {
         var values = new Dictionary<string, object> { [StoreKind] = "PST" };
