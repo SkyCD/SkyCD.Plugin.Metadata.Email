@@ -6,7 +6,7 @@
         <Company>SkyCD</Company>
         <Authors>SkyCD</Authors>
         <AssemblyTitle>Email Metadata</AssemblyTitle>
-        <Description>Captures message metadata from EML and MSG files and mailbox metadata from PST stores.</Description>
+        <Description>Captures message metadata from EML and MSG files and mailbox metadata from PST and mbox stores.</Description>
     </PropertyGroup>
     <ItemGroup>
         <EmbeddedResource Include="Translations/*.yaml" />

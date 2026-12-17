@@ -31,6 +31,6 @@ internal static class EmailSchema
     public const string EarliestReceivedAt = nameof(EarliestReceivedAt);
     public const string LatestReceivedAt = nameof(LatestReceivedAt);
 
-    public static readonly IReadOnlyList<string> DescriptorExtensions = [".eml", ".msg", ".pst"];
-    public static readonly IReadOnlyList<string> DescriptorContentTypes = ["message/rfc822", "application/vnd.ms-outlook", "application/vnd.ms-outlook-pst"];
+    public static readonly IReadOnlyList<string> DescriptorExtensions = [".eml", ".msg", ".pst", ".mbox"];
+    public static readonly IReadOnlyList<string> DescriptorContentTypes = ["message/rfc822", "application/vnd.ms-outlook", "application/vnd.ms-outlook-pst", "application/mbox"];
 }

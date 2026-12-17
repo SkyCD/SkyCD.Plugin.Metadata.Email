@@ -45,21 +45,25 @@ public sealed class EmailMetadataPlugin : IMetadataGatherer
 
         cancellationToken.ThrowIfCancellationRequested();
         var extension = input.FileExtension ?? string.Empty;
-        var contentType = properties.TryGetValue("ContentType", out var value) ? value as string : null;
-        var format = extension is "eml" or "msg" or "pst" ? extension : contentType?.ToLowerInvariant() switch
+        var contentType = (properties.TryGetValue("ContentType", out var value) ? value as string : null) ?? input.MimeType;
+        var format = extension is "eml" or "msg" or "pst" or "mbox" ? extension : contentType?.ToLowerInvariant() switch
         {
             "message/rfc822" => "eml",
             "application/vnd.ms-outlook" => "msg",
             "application/vnd.ms-outlook-pst" => "pst",
+            "application/mbox" => "mbox",
             _ => throw new EmailDecodeException(extension)
         };
 
         var bytes = await ReadBytesAsync(input, properties, format, cancellationToken).ConfigureAwait(false);
         input.Progress?.Report(new MediaProgress(0.5));
         using var stream = new MemoryStream(bytes, writable: false);
-        var values = format == "pst"
-            ? EmailMetadataReader.ReadStore(stream, cancellationToken)
-            : EmailMetadataReader.ReadMessage(stream, format, cancellationToken);
+        var values = format switch
+        {
+            "pst" => EmailMetadataReader.ReadStore(stream, cancellationToken),
+            "mbox" => EmailMetadataReader.ReadMbox(stream, cancellationToken),
+            _ => EmailMetadataReader.ReadMessage(stream, format, cancellationToken)
+        };
         cancellationToken.ThrowIfCancellationRequested();
         input.Progress?.Report(new MediaProgress(1));
         foreach (var (key, fact) in values)
@@ -115,7 +119,7 @@ public sealed class EmailMetadataPlugin : IMetadataGatherer
             bytes = buffer.ToArray();
         }
 
-        if (bytes.Length == 0)
+        if (bytes.Length == 0 && format != "mbox")
             throw new EmailDecodeException(format);
 
         return bytes;
