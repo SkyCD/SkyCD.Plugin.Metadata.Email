@@ -6,6 +6,7 @@ using System.Threading;
 using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 using SkyCD.Plugin.Metadata.Email.Exceptions;
+using SkyCD.Plugin.Metadata.Email.Models;
 using SkyCD.SDK.Capabilities.Media;
 using static SkyCD.Plugin.Metadata.Email.Models.EmailSchema;
 
@@ -17,11 +18,11 @@ internal static class EmailMetadataReader
     private const int MaxTextLength = 1024;
 
     private static readonly EmailDocumentReader MessageReader = new(new EmailReaderOptions(
-        maxInputBytes: EmailMetadataPlugin.MaxSourceBytes, includeAttachmentContent: false,
+        maxInputBytes: EmailSourceReader.MaxSourceBytes, includeAttachmentContent: false,
         includeEmbeddedMessages: false, preserveRawSource: false, maxDecodedPropertyBytes: 8 * 1024 * 1024));
 
     private static readonly EmailStoreReaderOptions StoreOptions = new(
-        maxInputBytes: EmailMetadataPlugin.MaxSourceBytes, retainAttachmentContent: false,
+        maxInputBytes: EmailSourceReader.MaxSourceBytes, retainAttachmentContent: false,
         maxFolderCount: 4096, maxDecodedPropertyBytesPerItem: 1024 * 1024,
         maxDecodedTableBytes: 16 * 1024 * 1024);
 
@@ -29,12 +30,8 @@ internal static class EmailMetadataReader
     {
         using var result = MessageReader.ReadDocument(stream, "message." + format, token);
         var message = result.Document;
+        ValidateMessage(result, format);
         var expected = format == "msg" ? EmailFileFormat.OutlookMsg : EmailFileFormat.Eml;
-        if (result.HasErrors || message.Format != expected ||
-            (expected == EmailFileFormat.Eml && message.Headers.Count == 0))
-        {
-            throw new EmailDecodeException(format);
-        }
 
         var values = new Dictionary<string, object>
         {
@@ -69,11 +66,33 @@ internal static class EmailMetadataReader
         return values;
     }
 
+    /// <summary>
+    /// Reads a single message and builds the bounded leading page for the preview render, or null when the
+    /// message carries nothing to draw. Applies the same decode validation as <see cref="ReadMessage"/>.
+    /// </summary>
+    public static EmailPreviewPage? ReadPreviewPage(Stream stream, string format, EmailPreviewOptions options, CancellationToken token)
+    {
+        using var result = MessageReader.ReadDocument(stream, "message." + format, token);
+        ValidateMessage(result, format);
+        return EmailPreviewContentBuilder.Build(result.Document, options);
+    }
+
+    private static void ValidateMessage(EmailReadResult result, string format)
+    {
+        var message = result.Document;
+        var expected = format == "msg" ? EmailFileFormat.OutlookMsg : EmailFileFormat.Eml;
+        if (result.HasErrors || message.Format != expected ||
+            (expected == EmailFileFormat.Eml && message.Headers.Count == 0))
+        {
+            throw new EmailDecodeException(format);
+        }
+    }
+
     public static IReadOnlyDictionary<string, object> ReadMbox(Stream stream, CancellationToken token)
     {
         var reader = new EmailMailboxReader(new EmailMailboxReaderOptions(
-            maxMailboxBytes: EmailMetadataPlugin.MaxSourceBytes,
-            messageOptions: new EmailReaderOptions(maxInputBytes: EmailMetadataPlugin.MaxSourceBytes,
+            maxMailboxBytes: EmailSourceReader.MaxSourceBytes,
+            messageOptions: new EmailReaderOptions(maxInputBytes: EmailSourceReader.MaxSourceBytes,
                 includeAttachmentContent: false, includeEmbeddedMessages: false, preserveRawSource: false,
                 maxDecodedPropertyBytes: 1024 * 1024),
             maxMessageCount: MaxScannedItems));

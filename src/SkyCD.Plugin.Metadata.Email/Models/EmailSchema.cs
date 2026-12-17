@@ -6,6 +6,7 @@ namespace SkyCD.Plugin.Metadata.Email.Models;
 internal static class EmailSchema
 {
     public const string MessageFormat = nameof(MessageFormat);
+    public const string PreviewSchemaId = "skycd.email.preview";
     public const string Subject = nameof(Subject);
     public const string From = nameof(From);
     public const string MessageId = nameof(MessageId);
@@ -33,4 +34,8 @@ internal static class EmailSchema
 
     public static readonly IReadOnlyList<string> DescriptorExtensions = [".eml", ".msg", ".pst", ".mbox"];
     public static readonly IReadOnlyList<string> DescriptorContentTypes = ["message/rfc822", "application/vnd.ms-outlook", "application/vnd.ms-outlook-pst", "application/mbox"];
+
+    /// <summary>Single-message sources that get a rendered preview; mailboxes stay metadata-only.</summary>
+    public static readonly IReadOnlyList<string> PreviewExtensions = [".eml", ".msg"];
+    public static readonly IReadOnlyList<string> PreviewContentTypes = ["message/rfc822", "application/vnd.ms-outlook"];
 }

@@ -50,6 +50,11 @@
         "resolved": "4.0.1",
         "contentHash": "8CoAaZkniVekR1ycJyxn+hOz+6ZQCDPcoIsIs6ujd4WyFcBMlxGNU15Qb8Uxd4iO4UmOuETb0M6vzBbwX/mfLA=="
       },
+      "AngleSharp": {
+        "type": "Transitive",
+        "resolved": "1.10.4",
+        "contentHash": "pv8cLA19oRc8UwczC1ogMeq5mTBWn8V1N12CVMfrAjykf8imNDHt82yzompriVN/Z7ededDP0Fg5ZWAtG5DB+Q=="
+      },
       "Microsoft.CodeCoverage": {
         "type": "Transitive",
         "resolved": "18.11.0",
@@ -88,6 +93,39 @@
         "contentHash": "j8kLjsJhFYuxas/KRNn7pQhcYmbV8EqAGK+ViC9zRwYG4FjTfQkBCt2zA9ITXuA8bnFNrj//cx/Ar+Ih0iun/Q==",
         "dependencies": {
           "OfficeIMO.Core": "3.6.2"
+        }
+      },
+      "SkiaSharp": {
+        "type": "Transitive",
+        "resolved": "3.119.4",
+        "contentHash": "53NOSUZ1Us+91Sm0uCkIivh/k7jOowRErZT2sIWwPFN9mLUvdxnE6rS4sWo4255+Rd2MWUSF+j0NMZHD6Cke+Q==",
+        "dependencies": {
+          "SkiaSharp.NativeAssets.Win32": "3.119.4",
+          "SkiaSharp.NativeAssets.macOS": "3.119.4"
+        }
+      },
+      "SkiaSharp.NativeAssets.Linux": {
+        "type": "Transitive",
+        "resolved": "3.119.4",
+        "contentHash": "UAyVzbqNfZsZbKbzj68zXLyUyF/SbTKmzTfOO6qDu++dtIUMMTzPBe8oOuzU/DiewpfKoUUlOSsJmqWc6blxBw=="
+      },
+      "SkiaSharp.NativeAssets.macOS": {
+        "type": "Transitive",
+        "resolved": "3.119.4",
+        "contentHash": "fgBOWEqbY012x7gMfJU4ezgz6dfhJb30Z6YdW35h85Zoe39+a8YNbAAwL29ihPfWoppg5AjvyKNzD1oCvlqWwA=="
+      },
+      "SkiaSharp.NativeAssets.Win32": {
+        "type": "Transitive",
+        "resolved": "3.119.4",
+        "contentHash": "XOpbx/4CReO2wYsq2s6rbvdauc6dntG4Zv499sHGTJ87bwZaFXszFkwql3+FIZMc8kUPeaj3Mx2ezIJmo8a1Kg=="
+      },
+      "SkyCD.Media.Imaging": {
+        "type": "Transitive",
+        "resolved": "0.1.0",
+        "contentHash": "2jLgj9WKabfuh7/C5omVg4ytaXw9ILmiOLZ6cY8yaUsYptHbtkwLeUZuf74aHgUakmsmMZj4ZIqxhow4rDNy+A==",
+        "dependencies": {
+          "SkiaSharp": "3.119.4",
+          "SkiaSharp.NativeAssets.Linux": "3.119.4"
         }
       },
       "xunit.abstractions": {
@@ -133,7 +171,9 @@
       "skycd.plugin.metadata.email": {
         "type": "Project",
         "dependencies": {
+          "AngleSharp": "[1.10.4, )",
           "OfficeIMO.Email": "[3.6.2, )",
+          "SkyCD.Media.Imaging": "[0.1.0, )",
           "SkyCD.SDK": "[3.0.0-alpha.86, 3.0.0-alpha.86]"
         }
       }

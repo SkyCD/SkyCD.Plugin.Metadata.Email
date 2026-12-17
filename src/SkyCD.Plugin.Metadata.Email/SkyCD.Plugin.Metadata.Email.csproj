@@ -5,13 +5,17 @@
         <Nullable>enable</Nullable>
         <Company>SkyCD</Company>
         <Authors>SkyCD</Authors>
-        <AssemblyTitle>Email Metadata</AssemblyTitle>
-        <Description>Captures message metadata from EML and MSG files and mailbox metadata from PST and mbox stores.</Description>
+        <AssemblyTitle>Email Metadata and Message Previews</AssemblyTitle>
+        <Description>Captures message metadata from EML and MSG files and mailbox metadata from PST and mbox stores, and renders a bounded preview thumbnail of single messages whose HTML bodies are converted to text and never executed or fetched.</Description>
     </PropertyGroup>
     <ItemGroup>
         <EmbeddedResource Include="Translations/*.yaml" />
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]"/>
         <PackageReference Include="OfficeIMO.Email" Version="3.6.2"/>
+        <PackageReference Include="AngleSharp" Version="1.10.4"/>
+        <PackageReference Include="SkyCD.Media.Imaging" Version="0.1.0" GeneratePathProperty="true"/>
+        <None Include="$(PkgSkyCD_Media_Imaging)/LICENSE" Link="SkyCD.Media.Imaging.NOTICE.txt"
+              CopyToOutputDirectory="PreserveNewest" Pack="false" Condition="'$(PkgSkyCD_Media_Imaging)' != ''"/>
         <AssemblyMetadata Include="AuthorUrl" Value="https://sourceforge.net/projects/skycd/"/>
     </ItemGroup>
     <PropertyGroup>

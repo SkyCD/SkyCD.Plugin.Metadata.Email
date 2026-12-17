@@ -6,7 +6,7 @@
 
 # Email Metadata
 
-Email Metadata reads the facts that saved mail messages carry and adds them to the SkyCD entry for each file, so you can search and sort a collection of saved messages without opening them one by one. It reads `.eml` messages, plus the `.msg` single message and `.pst` mailbox files that [Outlook](https://www.microsoft.com/en-us/microsoft-365/outlook) writes, and `.mbox` mailboxes. It only reads: it records what it finds and leaves the file untouched.
+Email Metadata reads the facts that saved mail messages carry and adds them to the SkyCD entry for each file, so you can search and sort a collection of saved messages without opening them one by one. It reads `.eml` messages, plus the `.msg` single message and `.pst` mailbox files that [Outlook](https://www.microsoft.com/en-us/microsoft-365/outlook) writes, and `.mbox` mailboxes. Single `.eml` and `.msg` files also get a preview image of the message's leading page. It only reads: it records what it finds and leaves the file untouched.
 
 ## What this plugin supports
 
@@ -29,6 +29,10 @@ A file that SkyCD recognises gets extra properties on its entry, and the values 
 | `ReceivedAt` | Received date, when the file records one |
 
 Long text values are cut at 1024 characters, and each attachment name at 128 characters. Attachment files and message bodies are not stored, only the names, lengths and counts above.
+
+### Message previews: `.eml` and `.msg`
+
+Single messages also get a preview thumbnail: the subject drawn as a heading, the sender and date lines, and the leading plain-text excerpt of the body, encoded as a PNG whose longest edge is at most 768 pixels. The excerpt is capped at 4096 characters. HTML bodies are converted to text before drawing: scripts and styles are dropped, markup never reaches the image, and no remote resource is ever fetched. Attachment contents stay out of the preview. A message with no subject, sender, date or body, or one that cannot be decoded, gets no preview instead of a partial one. Mailboxes stay metadata-only: `.pst` and `.mbox` files never receive a preview.
 
 ### Mailboxes: `.pst` and `.mbox`
 
@@ -54,7 +58,7 @@ An empty mbox is a valid mailbox with zero messages. Malformed entries and trunc
 - Empty single-message and PST files, files that fail to decode, and `.eml` files without headers are reported as unreadable rather than producing a half filled entry. Mbox reports malformed input through mailbox diagnostics.
 - A password protected `.pst` publishes only `Protected`, `ScanIncomplete` and `StoreDiagnosticCode`. No folder, message or date values come from it.
 - Large stores stop at 2048 examined messages. The entry then reports `ScanIncomplete` with `ItemScanLimit`, and the counts describe the part that was read.
-- Attachment content and message bodies are never copied into the entry.
+- Attachment content and message bodies are never copied into the entry as text; the preview renders a bounded excerpt as an image.
 - Mailbox formats other than PST and mbox are not supported.
 - The plugin never writes to a file and adds no menus or Options pages.
 
@@ -86,4 +90,4 @@ An empty mbox is a valid mailbox with zero messages. Malformed entries and trunc
 
 ## License
 
-The mail reading library used here, [OfficeIMO](https://github.com/EvotecIT/OfficeIMO), is MIT licensed, and so is the fixture builder the protected store test file derives from. Third party attributions ship with the application's notices.
+The mail reading library used here, [OfficeIMO](https://github.com/EvotecIT/OfficeIMO), is MIT licensed, and so is the fixture builder the protected store test file derives from. The HTML-to-text conversion for previews uses [AngleSharp](https://github.com/AngleSharp/AngleSharp), also MIT licensed. Third party attributions ship with the application's notices.
