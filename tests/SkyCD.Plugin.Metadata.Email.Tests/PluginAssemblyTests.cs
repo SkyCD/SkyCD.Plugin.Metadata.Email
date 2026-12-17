@@ -14,4 +14,12 @@ public sealed class PluginAssemblyTests
         Assert.Contains(capability.Assembly.GetCustomAttributesData(),
             attribute => attribute.AttributeType == typeof(PluginIdAttribute));
     }
+
+    [Fact]
+    public void AssemblyExposesThePreviewCapability()
+    {
+        var capability = typeof(EmailPreviewPlugin);
+        Assert.True(typeof(IMetadataGatherer).IsAssignableFrom(capability));
+        Assert.Equal("skycd.email.preview", new EmailPreviewPlugin().SourceId);
+    }
 }
