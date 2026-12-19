@@ -5,7 +5,7 @@
         <Nullable>enable</Nullable>
         <Company>SkyCD</Company>
         <Authors>SkyCD</Authors>
-        <AssemblyTitle>Email Metadata and Message Previews</AssemblyTitle>
+        <AssemblyTitle>Email Metadata</AssemblyTitle>
         <Description>Captures message metadata from EML and MSG files and mailbox metadata from PST and mbox stores, and renders a bounded preview thumbnail of single messages whose HTML bodies are converted to text and never executed or fetched.</Description>
     </PropertyGroup>
     <ItemGroup>
