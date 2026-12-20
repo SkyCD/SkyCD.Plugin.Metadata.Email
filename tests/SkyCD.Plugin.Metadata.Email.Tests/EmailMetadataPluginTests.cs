@@ -367,7 +367,7 @@ public sealed class EmailMetadataPluginTests
         using var input = new MetadataGatheringInput(name, source) { MimeType = contentType };
         var properties = new Dictionary<string, object>();
         Assert.True(plugin.IsSupported(input));
-        await plugin.GatherAsync(MetadataTarget.FilePath(name), properties, input, default);
+        await plugin.GatherAsync(input, properties, default);
         return properties;
     }
 }
