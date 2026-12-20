@@ -129,7 +129,7 @@ public sealed class EmailPreviewPluginTests
 
         var properties = new Dictionary<string, object>();
         var result = await new EmailPreviewPlugin()
-            .GatherAsync(MetadataTarget.FilePath(name), properties, input, default);
+            .GatherAsync(input, properties, default);
 
         Assert.True(result.Skipped);
         Assert.Empty(properties);
@@ -201,7 +201,7 @@ public sealed class EmailPreviewPluginTests
         await cancelled.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new EmailPreviewPlugin()
-            .GatherAsync(MetadataTarget.FilePath(name), new Dictionary<string, object>(), input, cancelled.Token));
+            .GatherAsync(input, new Dictionary<string, object>(), cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -227,7 +227,7 @@ public sealed class EmailPreviewPluginTests
         using var input = new MetadataGatheringInput(name, source);
         var properties = new Dictionary<string, object>();
         Assert.True(plugin.IsSupported(input));
-        var result = await plugin.GatherAsync(MetadataTarget.FilePath(name), properties, input, default);
+        var result = await plugin.GatherAsync(input, properties, default);
         return (result, properties);
     }
 

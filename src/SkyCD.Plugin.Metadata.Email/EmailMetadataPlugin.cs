@@ -25,17 +25,13 @@ public sealed class EmailMetadataPlugin : IMetadataGatherer
     public bool IsSupported(MetadataGatheringInput input) =>
         input.MatchesFile(Extensions, ContentTypes);
 
-    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
-
     private static IReadOnlyList<string> Extensions => EmailSchema.DescriptorExtensions;
     private static IReadOnlyList<string> ContentTypes => EmailSchema.DescriptorContentTypes;
     public int GatheringPriority => 0;
     public bool IsOptIn => false;
 
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataGatheringInput input, IDictionary<string, object> properties,
+        CancellationToken cancellationToken)
     {
         if (!IsSupported(input))
             return MetadataGatheringResult.Skip(SourceId);
