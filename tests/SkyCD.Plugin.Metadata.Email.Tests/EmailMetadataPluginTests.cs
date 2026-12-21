@@ -8,7 +8,7 @@ using System.Text;
 using System.Threading.Tasks;
 using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.TestSupport;
 using Xunit;
 
