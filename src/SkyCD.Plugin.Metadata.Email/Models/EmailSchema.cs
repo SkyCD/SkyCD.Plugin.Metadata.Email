@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using SkyCD.SDK.Capabilities.Media;
+
 
 namespace SkyCD.Plugin.Metadata.Email.Models;
 

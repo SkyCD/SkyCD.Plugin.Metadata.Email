@@ -7,7 +7,7 @@ using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 using SkyCD.Plugin.Metadata.Email.Exceptions;
 using SkyCD.Plugin.Metadata.Email.Models;
-using SkyCD.SDK.Capabilities.Media;
+
 using static SkyCD.Plugin.Metadata.Email.Models.EmailSchema;
 
 namespace SkyCD.Plugin.Metadata.Email.Parsing;

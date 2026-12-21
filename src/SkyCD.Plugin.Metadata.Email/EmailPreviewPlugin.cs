@@ -1,4 +1,4 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using SkyCD.Plugin.Metadata.Email.Export;
 using SkyCD.Plugin.Metadata.Email.Models;
 using SkyCD.Plugin.Metadata.Email.Parsing;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 
 namespace SkyCD.Plugin.Metadata.Email;
 
@@ -16,7 +16,7 @@ namespace SkyCD.Plugin.Metadata.Email;
 /// lines, then a bounded plain-text body excerpt — as a PNG thumbnail. HTML bodies are converted to
 /// text; nothing is executed, fetched or attached, and mailboxes stay metadata-only.
 /// </summary>
-public sealed class EmailPreviewPlugin : IMetadataGatherer
+public sealed class EmailPreviewPlugin : IMetadataGathererCapability
 {
     public string SourceId => EmailSchema.PreviewSchemaId;
     public string DisplayName => "Email Preview";
