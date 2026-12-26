@@ -8,6 +8,8 @@
     </ItemGroup>
     <Target Name="PackPluginRuntimeFiles">
         <ItemGroup>
+            <TfmSpecificPackageFile Include="$(MSBuildThisFileDirectory)third-party-licenses/**/*"
+                                    PackagePath="lib/$(TargetFramework)/third-party-licenses/" />
             <TfmSpecificPackageFile Include="$(TargetDir)$(AssemblyName).deps.json;$(TargetDir)*NOTICE.txt"
                                     PackagePath="lib/$(TargetFramework)/" />
             <!-- SkyCD supplies the SDK and Avalonia control types used in configuration pages. -->
